@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedidos – Panificadora e Pizzaria</title>
+<style>
+:root{--bg:#fdf5d3;--card:#fffcee;--ink:#3a2c0a;--mute:#7d6a30;--line:#eddf9f;--red:#b3261e;--redink:#fff;--ok:#2e6b3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2410;--card:#3a3015;--ink:#fbe9a0;--mute:#cdb668;--line:#54471f;--red:#e0584f;--redink:#2b2410;--ok:#7fc58b}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Trebuchet MS",Verdana,sans-serif}
+h1,h2,.num{font-family:Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:88px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:11px 12px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.main{background:var(--red);color:var(--redink);border-color:var(--red);font-weight:bold;width:100%;margin-top:12px;padding:14px}
+button.sm{padding:6px 10px;font-size:14px}
+.items li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);list-style:none}
+.items{padding:0;margin:0}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:10px}
+.hint{color:var(--mute);font-size:14px}
+.ticket{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;padding:16px;font-family:"Courier New",monospace;font-size:14px;max-width:340px;margin:0 auto}
+.ticket h3{text-align:center;margin:0 0 6px;font-size:16px}
+.ticket hr{border:0;border-top:1px dashed #555;margin:8px 0}
+.ticket .l{display:flex;justify-content:space-between;gap:8px}
+.hist div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.cr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}.cr span{flex:1}.cr input{width:96px}
+.rp{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}.s-Novo{border-color:var(--red);color:var(--red);font-weight:bold}.s-Pronto{background:var(--ink);color:var(--bg)}.s-Entregue{border-color:var(--ok);color:var(--ok)}
+.ban{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}.ban img{width:56px;height:56px;object-fit:contain;border-radius:10px}.ban b{font-family:Georgia,"Times New Roman",serif;font-size:30px;letter-spacing:1px;line-height:1}.ban .hint{margin-top:4px}
+@media print{body *{visibility:hidden}#tk,#tk *{visibility:visible}#tk{position:absolute;left:0;top:0;border:0}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<main>
+<header class="ban"><img id="logo" alt="Logo DPMIX" hidden><div><b>DPMIX</b><div class="hint">Panificadora e Pizzaria</div></div></header>
+<div class="seg" id="nav" style="margin-bottom:12px"><button class="on" data-v="ped">Pedidos</button><button data-v="cad">Cadastro</button></div>
+<div id="vPed">
+<h1>Novo pedido</h1>
+<p class="sub">Registre o pedido e gere a ordem.</p>
+
+<section>
+<h2>Item</h2>
+<div class="seg" id="tipo">
+<button class="on" data-t="pizza">Pizza</button>
+<button data-t="padaria">Padaria</button>
+<button data-t="bebida">Bebida</button>
+</div>
+<div id="pizzaBox">
+<div class="seg" style="margin-top:10px" id="modo">
+<button class="on" data-m="inteira">Sabor único</button>
+<button data-m="misto">Misto (meio a meio)</button>
+</div>
+<label>Tamanho</label>
+<select id="tam"></select>
+<label id="l1">Sabor</label>
+<select id="s1"></select>
+<div id="s2box" hidden><label>Segundo sabor</label><select id="s2"></select></div>
+<label>Borda recheada</label>
+<select id="bor"></select>
+</div>
+<div id="outBox" hidden>
+<label>Produto</label>
+<select id="prod"></select>
+</div>
+<div class="row">
+<div><label>Quantidade</label><input id="qtd" type="number" min="1" value="1" inputmode="numeric"></div>
+<div><label>Valor unit. (R$)</label><input id="vu" type="number" step="0.01" min="0" inputmode="decimal"></div>
+</div>
+<div id="bebBox"><label>Bebida junto com o item (opcional)</label><div class="row"><select id="bebSel"></select><input id="bebQ" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade de bebida"></div></div>
+<button class="main" id="add">Adicionar item</button>
+</section>
+
+<section>
+<h2>Pedido atual</h2>
+<ul class="items" id="lista"></ul>
+<p class="hint" id="vazio">Nenhum item ainda.</p>
+<div class="total"><span>Total</span><span id="tot">R$ 0,00</span></div>
+<button id="limpaPed" style="margin-top:10px;width:100%">Limpar pedido</button>
+</section>
+
+<section>
+<h2>Cliente e pagamento</h2>
+<label>Nome do cliente</label>
+<input id="cli" placeholder="Ex.: Diogo Alvarenga Moreira" autocomplete="off">
+<label>Retirada ou entrega</label>
+<div class="seg" id="ent"><button class="on" data-e="Retirada">Retirada (sem taxa)</button><button data-e="Entrega">Entrega</button></div>
+<div id="entBox" hidden><label>Endereço de entrega</label><input id="end" placeholder="Rua, número, bairro" autocomplete="off"><label>Taxa de entrega (R$)</label><input id="taxa" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<label>Forma de pagamento</label>
+<div class="seg" id="pag">
+<button class="on" data-p="Dinheiro">Dinheiro</button>
+<button data-p="Pix">Pix</button>
+<button data-p="Cartão débito">Débito</button>
+<button data-p="Cartão crédito">Crédito</button>
+</div>
+<div id="trocoBox"><label>Troco para (R$, opcional)</label><input id="troco" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<label>Observação</label>
+<input id="obs" placeholder="Ex.: sem cebola, entregar na rua 5" autocomplete="off">
+<button class="main" id="fim">Gerar pedido</button>
+</section>
+
+<section id="tkSec" hidden>
+<h2>Ordem gerada</h2>
+<div class="ticket" id="tk"></div>
+<div class="row" style="margin-top:10px">
+<button id="imp">Imprimir</button>
+<button id="cop">Copiar texto</button>
+</div>
+<button class="main" id="pdf">Compartilhar PDF</button>
+<p class="hint" id="msg"></p>
+</section>
+
+<section>
+<h2>Pedidos de hoje</h2>
+<div class="hist" id="hist"></div>
+<p class="hint" id="hv">Nenhum pedido finalizado.</p>
+<button class="sm" id="limpa">Limpar histórico</button>
+</section>
+<section>
+<h2>Resumo do dia</h2>
+<div class="total"><span>Total vendido</span><span id="rTot">R$ 0,00</span></div>
+<p class="hint" id="rQtd">0 pedidos</p>
+<div id="rPag"></div>
+</section>
+</div>
+<div id="vCad" hidden>
+<h1>Cadastro</h1>
+<p class="sub">Preços, sabores e taxa. Fica salvo neste aparelho.</p>
+<section>
+<h2>Logo da pizzaria</h2>
+<div class="row" style="align-items:center"><img id="logoPrev" alt="" hidden style="max-width:80px;max-height:80px;flex:0 0 auto"><input id="logoFile" type="file" accept="image/png,image/*"></div>
+<button id="logoDel" class="sm" style="margin-top:8px" hidden>Remover logo</button>
+<p class="hint" id="logoMsg">Envie um arquivo PNG. Ele aparece no banner, no topo do sistema.</p>
+</section>
+<section>
+<h2>Taxa de entrega padrão (R$)</h2>
+<input id="cTx" type="number" step="0.01" min="0" inputmode="decimal">
+<p class="hint">Retirada na pizzaria não paga taxa. Na entrega, você ainda pode mudar o valor em cada pedido.</p>
+</section>
+<section>
+<h2>Itens e preços</h2>
+<p class="hint">Cadastre tamanhos, sabores e preços. Fica salvo neste aparelho.</p>
+<div class="seg" id="cTab" style="margin-top:8px"><button class="on" data-c="tam">Tamanhos</button><button data-c="sab">Sabores</button><button data-c="pad">Padaria</button><button data-c="bor">Bordas</button><button data-c="beb">Bebidas</button></div>
+<div id="cSzBox" hidden><label>Preços dos sabores no tamanho</label><select id="cSz"></select><p class="hint">Campo vazio usa o preço base do tamanho (aparece cinza). No misto, o valor é a média dos dois sabores.</p></div>
+<div id="cLista"></div>
+<label>Novo cadastro</label>
+<div class="row"><input id="cNome" placeholder="Nome" autocomplete="off"><input id="cNovoV" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Preço R$"></div>
+<button class="main" id="cAdd">Cadastrar</button>
+</section>
+</div>
+</main>
+
+<script>
+// Edite os preços e sabores aqui
+var TAM={"Broto (4 fatias)":30,"Média (6 fatias)":45,"Grande (8 fatias)":60,"Gigante (12 fatias)":80};
+var SAB=["Mussarela","Calabresa","Portuguesa","Frango com catupiry","Margherita","Quatro queijos","Bacon","Atum","Napolitana","Chocolate"];
+var PAD={"Pão francês (un)":0.8,"Pão de queijo (un)":3,"Bolo caseiro (fatia)":7,"Sonho":6,"Salgado assado":8,"Café com leite":6,"Sanduíche natural":14};
+var BEB={"Refrigerante 2L":12,"Refrigerante lata":6,"Suco 500ml":8,"Água":3};
+var TX=5;var SP={};var BOR={"Catupiry":8,"Cheddar":8,"Chocolate":10};
+try{var _c=JSON.parse(localStorage.getItem("pz_cfg")||"null");if(_c){TAM=_c.TAM||TAM;SAB=_c.SAB||SAB;PAD=_c.PAD||PAD;BEB=_c.BEB||BEB;BOR=_c.BOR||BOR;SP=_c.SP||SP;if(typeof _c.TX==="number")TX=_c.TX}}catch(e){}
+var S={tipo:"pizza",modo:"inteira",pag:"Dinheiro",itens:[],ult:null,hist:[]};
+var $=function(i){return document.getElementById(i)};
+function brl(v){return "R$ "+Number(v).toFixed(2).replace(".",",")}
+function fill(el,arr){el.innerHTML=arr.map(function(x){return "<option>"+x+"</option>"}).join("")}
+function load(){try{var h=localStorage.getItem("pz_hist");if(h)S.hist=JSON.parse(h)||[]}catch(e){}}
+function save(){try{localStorage.setItem("pz_hist",JSON.stringify(S.hist))}catch(e){}}
+function setSeg(id,attr,val,cb){
+  $(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;
+    [].forEach.call($(id).children,function(c){c.classList.remove("on")});b.classList.add("on");cb(b.dataset[attr])}}
+function preco(){
+  if(S.tipo==="pizza"){
+    var sz=$("tam").value,p=(S.modo==="misto"?(fp($("s1").value,sz)+fp($("s2").value,sz))/2:fp($("s1").value,sz))+(BOR[$("bor").value]||0);
+    if(S.modo==="misto"){p=p*1.0} // misto mantém o preço do tamanho; ajuste se cobrar diferente
+    $("vu").value=p.toFixed(2)
+  }else{
+    var m=S.tipo==="padaria"?PAD:BEB;$("vu").value=(m[$("prod").value]||0).toFixed(2)
+  }
+}
+function tela(){
+  var pz=S.tipo==="pizza";
+  $("pizzaBox").hidden=!pz;$("outBox").hidden=pz;
+  var bs=$("bebSel").value;fill($("bebSel"),["Sem bebida"].concat(Object.keys(BEB)));if(BEB[bs]!==undefined)$("bebSel").value=bs;$("bebBox").hidden=S.tipo==="bebida";
+  $("s2box").hidden=!(pz&&S.modo==="misto");
+  $("l1").textContent=S.modo==="misto"?"Primeiro sabor":"Sabor";
+  if(!pz)fill($("prod"),Object.keys(S.tipo==="padaria"?PAD:BEB));
+  preco()
+}
+function fp(f,t){var v=SP[f]&&SP[f][t];return(v===undefined||v===null)?(TAM[t]||0):v}
+function fillB(){fill($("bor"),["Sem borda"].concat(Object.keys(BOR)))}
+function nomeItem(){var r=nomeBase();if(S.tipo==="pizza"&&$("bor").value!=="Sem borda")r+=" + borda "+$("bor").value;return r}
+function nomeBase(){
+  if(S.tipo!=="pizza")return $("prod").value;
+  var t=$("tam").value;
+  return S.modo==="misto"?"Pizza "+t+" – Misto: "+$("s1").value+" / "+$("s2").value:"Pizza "+t+" – "+$("s1").value
+}
+function lista(){
+  var tot=0;
+  $("lista").innerHTML=S.itens.map(function(it,i){
+    var v=it.q*it.v;tot+=v;
+    return "<li><span>"+it.q+"x "+esc(it.n)+"</span><span>"+brl(v)+" <button class='sm' data-i='"+i+"'>✕</button></span></li>"}).join("");
+  $("vazio").hidden=S.itens.length>0;$("tot").textContent=brl(tot+taxa());return tot
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function texto(o){
+  var L=["ORDEM #"+o.id,o.data,"------------------------------"];
+  o.itens.forEach(function(it){L.push(it.q+"x "+it.n+"  "+brl(it.q*it.v))});
+  if(o.ent==="Entrega")L.push("Taxa de entrega: "+brl(o.taxa),"ENTREGA: "+(o.end||"sem endereço"));else L.push("RETIRADA NA LOJA");
+  L.push("------------------------------","TOTAL: "+brl(o.total),"Cliente: "+o.cli,"Pagamento: "+o.pag);
+  if(o.troco)L.push("Troco para: "+brl(o.troco)+" (troco "+brl(o.troco-o.total)+")");
+  if(o.obs)L.push("Obs: "+o.obs);
+  return L.join("\n")
+}
+function ticket(o){
+  var h="<h3>ORDEM #"+o.id+"</h3><div style='text-align:center'>"+esc(o.data)+"</div><hr>";
+  o.itens.forEach(function(it){h+="<div class='l'><span>"+it.q+"x "+esc(it.n)+"</span><span>"+brl(it.q*it.v)+"</span></div>"});
+  h+="<hr>"+(o.ent==="Entrega"?"<div class='l'><span>Taxa de entrega</span><span>"+brl(o.taxa)+"</span></div>":"")+"<div class='l'><b>TOTAL</b><b>"+brl(o.total)+"</b></div><hr><div>Cliente: <b>"+esc(o.cli)+"</b></div><div>Pagamento: <b>"+esc(o.pag)+"</b></div>";
+  h+="<div>"+(o.ent==="Entrega"?"ENTREGA: "+esc(o.end||"sem endereço"):"RETIRADA NA LOJA")+"</div>";if(o.troco)h+="<div>Troco para: "+brl(o.troco)+" (troco "+brl(o.troco-o.total)+")</div>";
+  if(o.obs)h+="<div>Obs: "+esc(o.obs)+"</div>";
+  $("tk").innerHTML=h;$("tkSec").hidden=false;S.ult=o;$("msg").textContent="";
+  $("tkSec").scrollIntoView({behavior:"smooth"})
+}
+function hoje(){var d=new Date().toLocaleDateString("pt-BR");return S.hist.filter(function(o){return String(o.data).split(",")[0].trim()===d})}
+function resumo(){var h=hoje(),t=0,ab=0,p={"Dinheiro":0,"Pix":0,"Cartão débito":0,"Cartão crédito":0};
+ h.forEach(function(o){t+=o.total;p[o.pag]=(p[o.pag]||0)+o.total;if((o.st||"Novo")!=="Entregue")ab++});
+ $("rTot").textContent=brl(t);$("rQtd").textContent=h.length+(h.length===1?" pedido":" pedidos")+(ab?" · "+ab+" em aberto":"");
+ $("rPag").innerHTML=Object.keys(p).map(function(k){return "<div class='rp'><span>"+esc(k)+"</span><span>"+brl(p[k])+"</span></div>"}).join("")}
+function histo(){
+  $("hist").innerHTML=hoje().reverse().map(function(o){
+    return "<div><span>#"+o.id+" "+esc(o.cli)+" · "+brl(o.total)+"</span><span style='white-space:nowrap'><button class='sm s-"+(o.st||"Novo")+"' data-st='"+o.id+"'>"+(o.st||"Novo")+"</button> <button class='sm' data-id='"+o.id+"'>Ver</button></span></div>"}).join("");
+  $("hv").hidden=hoje().length>0;resumo()
+}
+fill($("tam"),Object.keys(TAM));fill($("s1"),SAB);fill($("s2"),SAB);$("s2").selectedIndex=1;fillB();
+setSeg("tipo","t","",function(v){S.tipo=v;tela()});
+setSeg("modo","m","",function(v){S.modo=v;tela()});
+setSeg("pag","p","",function(v){S.pag=v;$("trocoBox").hidden=v!=="Dinheiro"});
+$("tam").onchange=preco;$("bor").onchange=preco;$("s1").onchange=preco;$("s2").onchange=preco;$("cSz").onchange=cad;$("prod").onchange=preco;
+$("add").onclick=function(){
+  var q=parseInt($("qtd").value,10),v=parseFloat($("vu").value);
+  if(!(q>0)||isNaN(v)){return}
+  if(S.tipo==="pizza"&&S.modo==="misto"&&$("s1").value===$("s2").value){$("msg").textContent="";alert("Escolha dois sabores diferentes para o misto.");return}
+  S.itens.push({n:nomeItem(),q:q,v:v});var bn=$("bebSel").value;if(S.tipo!=="bebida"&&bn!=="Sem bebida"){S.itens.push({n:bn,q:Math.max(1,parseInt($("bebQ").value,10)||1),v:BEB[bn]||0});$("bebSel").selectedIndex=0;$("bebQ").value=1}$("qtd").value=1;lista()
+};
+$("lista").onclick=function(e){var b=e.target.closest("button");if(!b)return;S.itens.splice(+b.dataset.i,1);lista()};
+$("fim").onclick=function(){
+  var cli=$("cli").value.trim();
+  if(!S.itens.length){alert("Adicione ao menos um item.");return}
+  if(!cli){alert("Informe o nome do cliente.");$("cli").focus();return}
+  var sub=lista(),tx=taxa(),tot=sub+tx,n=(S.hist.length?S.hist[S.hist.length-1].id:0)+1;
+  var tr=S.pag==="Dinheiro"?parseFloat($("troco").value)||0:0;
+  var o={id:n,data:new Date().toLocaleString("pt-BR"),itens:S.itens.slice(),total:tot,cli:cli,pag:S.pag,troco:tr>tot?tr:0,obs:$("obs").value.trim(),ent:S.ent,end:S.ent==="Entrega"?$("end").value.trim():"",taxa:tx};
+  S.hist.push(o);save();histo();ticket(o);resetEnt();
+  S.itens=[];lista();$("cli").value="";$("obs").value="";$("troco").value=""
+};
+$("hist").onclick=function(e){var b=e.target.closest("button");if(!b)return;
+  var id=b.dataset.st||b.dataset.id;var o=S.hist.filter(function(x){return x.id==id})[0];if(!o)return;if(b.dataset.st){o.st={Novo:"Pronto",Pronto:"Entregue"}[o.st||"Novo"]||"Novo";save();histo()}else ticket(o)};
+$("imp").onclick=function(){try{window.print()}catch(e){$("msg").textContent="Impressão indisponível aqui. Use Copiar texto."}};
+$("cop").onclick=function(){
+  try{navigator.clipboard.writeText(texto(S.ult)).then(function(){$("msg").textContent="Copiado."},function(){$("msg").textContent="Não foi possível copiar."})}
+  catch(e){$("msg").textContent="Não foi possível copiar."}
+};
+$("limpa").onclick=function(){if(confirm("Apagar o histórico de hoje?")){S.hist=[];save();histo()}};
+var C="tam";
+function cfgSave(){try{localStorage.setItem("pz_cfg",JSON.stringify({TAM:TAM,SAB:SAB,PAD:PAD,BEB:BEB,BOR:BOR,SP:SP,TX:TX}))}catch(e){}}
+function refresh(){var a=$("tam").value,b=$("s1").value,c=$("s2").value;
+ fill($("tam"),Object.keys(TAM));fill($("s1"),SAB);fill($("s2"),SAB);
+ if(TAM[a]!==undefined)$("tam").value=a;if(SAB.indexOf(b)>-1)$("s1").value=b;
+ if(SAB.indexOf(c)>-1)$("s2").value=c;else if(SAB.length>1)$("s2").selectedIndex=1;
+ var d=$("bor").value;fillB();if(d==="Sem borda"||BOR[d]!==undefined)$("bor").value=d;
+ tela()}
+function cobj(){return C==="tam"?TAM:C==="pad"?PAD:C==="bor"?BOR:BEB}
+function cad(){
+ $("cSzBox").hidden=C!=="sab";var zz=$("cSz").value;fill($("cSz"),Object.keys(TAM));if(TAM[zz]!==undefined)$("cSz").value=zz;
+ var h="";
+ if(C==="sab"){var z=$("cSz").value;h=SAB.map(function(s,i){var v=SP[s]&&SP[s][z];return "<div class='cr'><span>"+esc(s)+"</span><input type='number' step='0.01' min='0' placeholder='"+(TAM[z]||0)+"' value='"+(v===undefined?"":v)+"' data-f='"+i+"'><button class='sm' data-d='"+i+"'>Excluir</button></div>"}).join("")}
+ else{var o=cobj(),ks=Object.keys(o);h=ks.map(function(k,i){return "<div class='cr'><span>"+esc(k)+"</span><input type='number' step='0.01' min='0' value='"+o[k]+"' data-k='"+i+"'><button class='sm' data-d='"+i+"'>Excluir</button></div>"}).join("")}
+ $("cLista").innerHTML=h||"<p class='hint'>Nada cadastrado ainda.</p>"}
+setSeg("cTab","c","",function(v){C=v;cad()});
+$("cLista").onclick=function(e){var b=e.target.closest("button");if(!b)return;var i=+b.dataset.d;
+ if(C==="sab"){delete SP[SAB[i]];SAB.splice(i,1)}else{var o=cobj();delete o[Object.keys(o)[i]]}
+ cfgSave();refresh();cad()};
+$("cLista").onchange=function(e){var f=e.target.dataset.f;if(f!==undefined){var s=SAB[+f],z=$("cSz").value;SP[s]=SP[s]||{};var x=e.target.value;if(x==="")delete SP[s][z];else SP[s][z]=parseFloat(x)||0;cfgSave();refresh();return}
+ var k=e.target.dataset.k;if(k===undefined)return;
+ var o=cobj();o[Object.keys(o)[+k]]=parseFloat(e.target.value)||0;cfgSave();refresh()};
+$("cAdd").onclick=function(){var n=$("cNome").value.trim();if(!n)return;
+ if(C==="sab"){if(SAB.indexOf(n)<0)SAB.push(n);var v0=parseFloat($("cNovoV").value);if(!isNaN(v0)){SP[n]=SP[n]||{};SP[n][$("cSz").value]=v0}}
+ else{var v=parseFloat($("cNovoV").value);if(isNaN(v))return;cobj()[n]=v}
+ $("cNome").value="";$("cNovoV").value="";cfgSave();refresh();cad()};
+function setLogo(d){var on=!!d;["logo","logoPrev"].forEach(function(i){$(i).hidden=!on;if(on)$(i).src=d});$("logoDel").hidden=!on}
+try{setLogo(localStorage.getItem("pz_logo")||"")}catch(e){}
+$("logoFile").onchange=function(){var f=this.files[0];if(!f)return;
+ if(f.type.indexOf("image/")!==0){$("logoMsg").textContent="Envie um arquivo de imagem (PNG).";return}
+ var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){
+  var k=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);var d=c.toDataURL("image/png");
+  try{localStorage.setItem("pz_logo",d);$("logoMsg").textContent="Logo cadastrada."}catch(e){$("logoMsg").textContent="Logo exibida, mas não foi possível salvar neste aparelho."}
+  setLogo(d)};im.onerror=function(){$("logoMsg").textContent="Não foi possível ler a imagem."};im.src=r.result};r.readAsDataURL(f)};
+$("logoDel").onclick=function(){try{localStorage.removeItem("pz_logo")}catch(e){}setLogo("");$("logoFile").value=""};
+setSeg("nav","v","",function(v){$("vPed").hidden=v!=="ped";$("vCad").hidden=v!=="cad";if(v==="cad")cad();window.scrollTo(0,0)});
+S.ent="Retirada";
+setSeg("ent","e","",function(v){S.ent=v;$("entBox").hidden=v!=="Entrega";if(v==="Entrega"&&!$("taxa").value)$("taxa").value=TX.toFixed(2);lista()});
+$("taxa").oninput=lista;
+$("cTx").value=TX.toFixed(2);$("cTx").onchange=function(){TX=parseFloat(this.value)||0;cfgSave()};
+function taxa(){return S.ent==="Entrega"?(parseFloat($("taxa").value)||0):0}
+function resetEnt(){S.ent="Retirada";[].forEach.call($("ent").children,function(c){c.classList.toggle("on",c.dataset.e==="Retirada")});$("entBox").hidden=true;$("end").value="";$("taxa").value="";lista()}
+var DL=null;try{if(window.claude&&claude.use)claude.use("downloads").then(function(x){DL=x},function(){})}catch(e){}
+function pdfOrdem(o){
+ var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+ var W=80,m=5,lh=4.6,R=[],lg=$("logo"),hasL=!lg.hidden&&lg.naturalWidth>0;
+ var z=function(s){return String(s).replace(/[\u2013\u2014]/g,"-")};
+ var d=new J({unit:"mm",format:[W,300]});
+ function add(l,r,b,c,s){s=s||9;d.setFontSize(s);d.setFont("helvetica",b?"bold":"normal");R.push({ls:d.splitTextToSize(z(l),W-2*m-(r?26:0)),r:r,b:b,c:c,s:s})}
+ function sep(){R.push({sep:1})}
+ add("DPMIX",null,1,1,16);add("Panificadora e Pizzaria",null,0,1,8);sep();
+ add("ORDEM #"+o.id,null,1,1,11);add(o.data,null,0,1,8);sep();
+ o.itens.forEach(function(it){add(it.q+"x "+it.n,brl(it.q*it.v))});sep();
+ if(o.ent==="Entrega")add("Taxa de entrega",brl(o.taxa));
+ add("TOTAL",brl(o.total),1,0,11);sep();
+ add("Cliente: "+o.cli,null,1);add("Pagamento: "+o.pag);
+ add(o.ent==="Entrega"?"ENTREGA: "+(o.end||"sem endereço"):"RETIRADA NA LOJA");
+ if(o.troco)add("Troco para: "+brl(o.troco)+" (troco "+brl(o.troco-o.total)+")");
+ if(o.obs)add("Obs: "+o.obs);
+ var lw=0,lhh=0;if(hasL){lhh=16;lw=Math.min(60,lhh*lg.naturalWidth/lg.naturalHeight)}
+ var H=2*m+(hasL?lhh+3:0);R.forEach(function(x){H+=x.sep?3:x.ls.length*lh*x.s/9});
+ var p=new J({unit:"mm",format:[W,Math.max(H,40)]}),y=m;
+ if(hasL){try{p.addImage(lg.src,"PNG",(W-lw)/2,y,lw,lhh)}catch(e){}y+=lhh+3}
+ R.forEach(function(x){
+  if(x.sep){p.setLineDashPattern([1,1],0);p.line(m,y+1.5,W-m,y+1.5);y+=3;return}
+  var k=x.s/9;p.setFontSize(x.s);p.setFont("helvetica",x.b?"bold":"normal");
+  x.ls.forEach(function(t,i){var ty=y+(i+1)*lh*k;if(x.c)p.text(t,W/2,ty,{align:"center"});else p.text(t,m,ty)});
+  if(x.r)p.text(x.r,W-m,y+lh*k,{align:"right"});
+  y+=x.ls.length*lh*k});
+ return p}
+$("pdf").onclick=function(){
+ var o=S.ult;if(!o)return;
+ var p;try{p=pdfOrdem(o)}catch(e){p=null}
+ if(!p){$("msg").textContent="Não foi possível gerar o PDF agora. Tente de novo.";return}
+ var blob=p.output("blob"),nome="ordem-"+o.id+"-DPMIX.pdf";
+ if(DL){DL.save({filename:nome,data:blob}).then(function(){$("msg").textContent="PDF pronto."},function(e){if(!e||e.code!=="declined")$("msg").textContent="Não foi possível salvar o PDF."})}
+ else{try{var f=new File([blob],nome,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Ordem #"+o.id}).catch(function(){});else $("msg").textContent="Compartilhamento indisponível neste aparelho."}catch(e){$("msg").textContent="Compartilhamento indisponível neste aparelho."}}
+};
+$("limpaPed").onclick=function(){S.itens=[];lista();$("cli").value="";$("obs").value="";$("troco").value="";$("qtd").value=1;$("tkSec").hidden=true;resetEnt();tela()};
+load();tela();lista();histo();cad();
+</script>
+</body>
+</html>
